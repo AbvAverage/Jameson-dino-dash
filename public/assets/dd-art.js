@@ -365,7 +365,9 @@ var JAM = (function () {
     truck: { name: 'Truck PJs', light: '#FFDC4A', dark: '#E2A215', backL: '#F2C232', backD: '#C98E10', cuff: '#E59A0E', cuffB: '#C9880C', g0: '#FFE873', g1: '#FFD93D', g2: '#E09A12', stripe: 'rgba(214,138,8,0.6)', out: 'rgba(140,82,10,0.55)', motif: 'trucks' },
     dino: { name: 'Dino PJs', light: '#7EDB6A', dark: '#3E9F45', backL: '#6CC95B', backD: '#2F8238', cuff: '#2F8A3A', cuffB: '#25702F', g0: '#A9EE92', g1: '#74D466', g2: '#3A9A43', stripe: 'rgba(40,120,50,0.35)', out: 'rgba(30,90,40,0.6)', motif: 'dino' },
     fire: { name: 'Fire Chief', light: '#FF6656', dark: '#C92A20', backL: '#EE5444', backD: '#A9221A', cuff: '#FFD23F', cuffB: '#E0B12C', g0: '#FF8C7A', g1: '#F2493A', g2: '#B52218', stripe: 'rgba(130,20,10,0.25)', out: 'rgba(110,20,10,0.6)', motif: 'fire' },
-    space: { name: 'Space Ranger', light: '#5D7BEA', dark: '#2E43B0', backL: '#5068D6', backD: '#25388F', cuff: '#E8ECF8', cuffB: '#C6CCE0', g0: '#8AA2FF', g1: '#4F6BE0', g2: '#22339A', stripe: 'rgba(20,30,90,0.3)', out: 'rgba(15,25,80,0.6)', motif: 'space' }
+    space: { name: 'Space Ranger', light: '#5D7BEA', dark: '#2E43B0', backL: '#5068D6', backD: '#25388F', cuff: '#E8ECF8', cuffB: '#C6CCE0', g0: '#8AA2FF', g1: '#4F6BE0', g2: '#22339A', stripe: 'rgba(20,30,90,0.3)', out: 'rgba(15,25,80,0.6)', motif: 'space' },
+    // Web Swing suit: only worn while swinging (it is not in the shop). Red top with blue sides, blue legs, red boots and gloves.
+    spider: { name: 'Web Suit', light: '#F0392F', dark: '#A81D18', backL: '#D93027', backD: '#8E1813', legL: '#3D6BE6', legD: '#1F3FA8', legBL: '#3159C9', legBD: '#183285', cuff: '#C8241C', cuffB: '#A81D18', g0: '#FF6B5E', g1: '#EE3329', g2: '#A51B16', side: '#2C55D6', stripe: 'rgba(25,10,20,0.55)', out: 'rgba(70,8,8,0.7)', glove: '#E8322A', motif: 'spider' }
   };
 
   function capsule(ctx, x1, y1, x2, y2, w, fill) {
@@ -390,8 +392,19 @@ var JAM = (function () {
     ctx.closePath(); ctx.fill();
   }
 
-  function sock(ctx, fx, fy, back) {
+  function sock(ctx, fx, fy, back, C) {
     ctx.save(); ctx.translate(fx + 2, fy - 1);
+    if (C && C.motif === 'spider') {
+      ctx.beginPath();
+      ctx.moveTo(-8, -7); ctx.bezierCurveTo(-11, -6, -11, 5, -6, 5.5);
+      ctx.lineTo(9, 5.5); ctx.bezierCurveTo(14, 5.5, 14, -2, 10, -3.5);
+      ctx.bezierCurveTo(6, -5, 3, -6.5, 1, -8); ctx.closePath();
+      var bg = ctx.createLinearGradient(0, -8, 0, 6);
+      bg.addColorStop(0, back ? '#D93027' : '#FF4A3D'); bg.addColorStop(1, back ? '#8E1813' : '#B01F19');
+      ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = C.out; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.restore();
+      return;
+    }
     function shape() {
       ctx.beginPath();
       ctx.moveTo(-8, -6); ctx.bezierCurveTo(-11, -6, -11, 5, -6, 5.5);
@@ -412,7 +425,7 @@ var JAM = (function () {
   }
 
   function leg(ctx, C, hx, hy, fx, fy, back) {
-    var light = back ? C.backL : C.light, dark = back ? C.backD : C.dark;
+    var light = back ? (C.legBL || C.backL) : (C.legL || C.light), dark = back ? (C.legBD || C.backD) : (C.legD || C.dark);
     capsule(ctx, hx, hy, fx, fy - 4, 16, C.out);
     ctx.strokeStyle = limbGrad(ctx, hx, hy, fx, fy, 16, light, dark);
     ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy - 4); ctx.stroke();
@@ -426,7 +439,16 @@ var JAM = (function () {
     ctx.fillStyle = back ? C.cuffB : C.cuff;
     roundRect(ctx, -8.5, -5, 17, 6, 3); ctx.fill();
     ctx.restore();
-    sock(ctx, fx, fy, back);
+    if (C.motif === 'spider') {
+      // web lines down the legs
+      ctx.save(); ctx.strokeStyle = 'rgba(10,20,60,0.45)'; ctx.lineWidth = 1.1;
+      for (var wi = 0.3; wi < 0.85; wi += 0.25) {
+        var wx = hx + (fx - hx) * wi, wy = hy + (fy - hy) * wi;
+        ctx.beginPath(); ctx.moveTo(wx - Math.sin(ang) * 7, wy + Math.cos(ang) * 7); ctx.lineTo(wx + Math.sin(ang) * 7, wy - Math.cos(ang) * 7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    sock(ctx, fx, fy, back, C);
   }
 
   function arm(ctx, C, sx, sy, hx, hy, back) {
@@ -449,14 +471,21 @@ var JAM = (function () {
     } else if (C.motif === 'space') {
       var sx2 = sx + (hx - sx) * 0.5, sy2 = sy + (hy - sy) * 0.5;
       star(ctx, sx2, sy2, 3, '#FFE066');
+    } else if (C.motif === 'spider') {
+      ctx.strokeStyle = C.stripe; ctx.lineWidth = 1.1;
+      for (var wj = 0.2; wj < 0.95; wj += 0.19) {
+        var qx = sx + (hx - sx) * wj, qy = sy + (hy - sy) * wj;
+        ctx.beginPath(); ctx.moveTo(qx - Math.sin(ang) * 6, qy + Math.cos(ang) * 6); ctx.quadraticCurveTo(qx + Math.cos(ang) * 2, qy + Math.sin(ang) * 2, qx + Math.sin(ang) * 6, qy - Math.cos(ang) * 6); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
     }
     ctx.restore();
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
     ctx.fillStyle = back ? C.cuffB : C.cuff;
     roundRect(ctx, -4, -7, 5, 14, 2.5); ctx.fill();
     var hg = ctx.createRadialGradient(3, -2, 1, 5, 0, 8);
-    hg.addColorStop(0, SKIN_L); hg.addColorStop(1, SKIN_D);
-    ctx.fillStyle = hg; ctx.strokeStyle = 'rgba(150,80,50,0.8)'; ctx.lineWidth = 1.6;
+    hg.addColorStop(0, C.glove ? '#FF7A6E' : SKIN_L); hg.addColorStop(1, C.glove ? '#B01F19' : SKIN_D);
+    ctx.fillStyle = hg; ctx.strokeStyle = C.glove ? C.out : 'rgba(150,80,50,0.8)'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(6, 0, 7, 6.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(5, -6, 2.6, 2.2, -0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
@@ -521,6 +550,36 @@ var JAM = (function () {
       ctx.fillStyle = '#FF9A52'; ctx.beginPath(); ctx.arc(2, -42, 5, 0, 6.3); ctx.fill();
       ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(2, -42, 9, 2.4, -0.3, 0, 6.3); ctx.stroke();
       ctx.fillStyle = '#E8ECF8'; ctx.fillRect(-30, -27, 60, 4);
+    } else if (C.motif === 'spider') {
+      // blue side panels
+      ctx.fillStyle = C.side;
+      ctx.beginPath(); ctx.moveTo(-30, -58); ctx.quadraticCurveTo(-17, -46, -19, -20); ctx.lineTo(-30, -20); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(30, -58); ctx.quadraticCurveTo(17, -46, 19, -20); ctx.lineTo(30, -20); ctx.closePath(); ctx.fill();
+      // web: spokes from the middle of the chest, then sagging rings
+      ctx.strokeStyle = C.stripe; ctx.lineWidth = 1.1;
+      var wcx = 0, wcy = -50;
+      for (var sp = 0; sp < 10; sp++) { var sa = sp * Math.PI / 5; ctx.beginPath(); ctx.moveTo(wcx, wcy); ctx.lineTo(wcx + Math.cos(sa) * 40, wcy + Math.sin(sa) * 40); ctx.stroke(); }
+      [9, 17, 26].forEach(function (rad) {
+        ctx.beginPath();
+        for (var k = 0; k <= 10; k++) {
+          var a0 = k * Math.PI / 5, a1 = (k + 1) * Math.PI / 5, am = (a0 + a1) / 2;
+          if (k === 0) ctx.moveTo(wcx + Math.cos(a0) * rad, wcy + Math.sin(a0) * rad);
+          if (k < 10) ctx.quadraticCurveTo(wcx + Math.cos(am) * rad * 0.8, wcy + Math.sin(am) * rad * 0.8, wcx + Math.cos(a1) * rad, wcy + Math.sin(a1) * rad);
+        }
+        ctx.stroke();
+      });
+      // a little round cartoon spider
+      ctx.fillStyle = '#1A1420'; ctx.strokeStyle = '#1A1420'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      [-1, 1].forEach(function (sd) {
+        [[-4, 8, -7], [-1, 10, -2], [1, 10, 3], [3, 8, 8]].forEach(function (lg) {
+          ctx.beginPath(); ctx.moveTo(0, -48 + lg[0] * 0.4); ctx.quadraticCurveTo(sd * lg[1], -50 + lg[0], sd * (lg[1] + 2), -47 + lg[2]); ctx.stroke();
+        });
+      });
+      ctx.beginPath(); ctx.ellipse(0, -51, 3, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -45.5, 4, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-1.2, -51.6, 0.9, 0, 6.3); ctx.arc(1.2, -51.6, 0.9, 0, 6.3); ctx.fill();
+      // belt
+      ctx.fillStyle = C.side; ctx.fillRect(-30, -27, 60, 4);
     }
     var hl = ctx.createRadialGradient(-9, -50, 2, -6, -46, 22);
     hl.addColorStop(0, 'rgba(255,255,230,0.45)'); hl.addColorStop(1, 'rgba(255,255,230,0)');
@@ -578,8 +637,10 @@ var JAM = (function () {
     var lift = p.lift || 0;
     var ss = Math.max(0.45, 1 - lift / 220);
     var shadowW = p.ride ? 82 : 30;
-    ctx.fillStyle = 'rgba(30,40,20,' + (0.28 * ss) + ')';
-    ctx.beginPath(); ctx.ellipse(p.ride ? 4 : 0, 2, shadowW * ss, 6 * ss, 0, 0, Math.PI * 2); ctx.fill();
+    if (!p.noShadow) {
+      ctx.fillStyle = 'rgba(30,40,20,' + (0.28 * ss) + ')';
+      ctx.beginPath(); ctx.ellipse(p.ride ? 4 : 0, 2, shadowW * ss, 6 * ss, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.translate(0, -lift);
     if (p.face === -1) ctx.scale(-1, 1);
     ctx.scale(1 + squash * 0.55, 1 - squash);
@@ -635,6 +696,12 @@ var JAM = (function () {
       hA = { x: -27 - s * 3, y: -42 - Math.max(0, -s) * 16 };
       hB = { x: 27 - s * 3, y: -42 - Math.max(0, s) * 16 };
     }
+    if (p.swing) {
+      // hanging from the web: back hand up holding the line, front arm reaching forward, legs swinging
+      var kk = p.swing.k || 0;
+      fA = { x: -14 - kk * 10, y: -6 + Math.abs(kk) * 4 }; fB = { x: 4 - kk * 8, y: -14 + Math.abs(kk) * 3 };
+      hB = { x: 50, y: -124 }; hA = p.shoot ? { x: 44, y: -66 } : { x: 46, y: -86 - kk * 6 };
+    }
     if (p.shoot) { hA = { x: 40, y: -66 }; }
     drawHead(ctx, head, air ? (vy < 0 ? -0.06 : 0.05) : s * 0.035, 'back');
     if (C.motif === 'dino') dinoTail(ctx, C, t);
@@ -649,7 +716,8 @@ var JAM = (function () {
     ctx.restore();
   }
 
-  return { draw: draw, height: 175, OUTFITS: OUTFITS };
+  // where the web hand sits in the swing pose, relative to the feet
+  return { draw: draw, height: 175, OUTFITS: OUTFITS, HAND: { x: 55, y: -128 } };
 })();
 
 // Tiny synth sound effects (no audio files). SFX.play(name); SFX.setMuted(bool)
@@ -723,6 +791,8 @@ var SFX = (function () {
     milestone: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.14, i * 0.07); }); },
     tick: function () { tone('square', 1250, null, 0.045, 0.05); },
     pop: function () { tone('sine', 1300, 260, 0.16, 0.2); noise(0.1, 0.16, 6000, 1200); },
+    web: function () { noise(0.07, 0.14, 7000, 2500); tone('sine', 2200, 700, 0.1, 0.1); },
+    suit: function () { [523, 784, 659, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f * 1.02, 0.14, 0.14, i * 0.06); }); noise(0.12, 0.12, 6000, 2000, 0.3); },
     shield: function () { [659, 988, 1319].forEach(function (f, i) { tone('sine', f, f * 1.02, 0.2, 0.13, i * 0.05); }); },
     rush: function () { [523, 659, 784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, null, 0.12, 0.13, i * 0.045); }); },
     mission: function () { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.15, i * 0.08); }); }

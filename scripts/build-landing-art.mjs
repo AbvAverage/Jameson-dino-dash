@@ -36,7 +36,8 @@ function moduleFor(name) {
 }
 
 // ---- single functions from inside the game loop ---------------------------
-const main = scripts[scripts.length - 1];
+// the game loop's script (a small diagnostics loader now comes after it)
+const main = scripts.find(x => x.includes('window.__jd = ')) || scripts[scripts.length - 1];
 function fn(name) {
   const start = main.indexOf('  function ' + name + '(');
   if (start < 0) fail('function ' + name + ' not found');

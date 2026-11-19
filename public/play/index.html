@@ -1001,7 +1001,9 @@ var JAM = (function () {
     truck: { name: 'Truck PJs', light: '#FFDC4A', dark: '#E2A215', backL: '#F2C232', backD: '#C98E10', cuff: '#E59A0E', cuffB: '#C9880C', g0: '#FFE873', g1: '#FFD93D', g2: '#E09A12', stripe: 'rgba(214,138,8,0.6)', out: 'rgba(140,82,10,0.55)', motif: 'trucks' },
     dino: { name: 'Dino PJs', light: '#7EDB6A', dark: '#3E9F45', backL: '#6CC95B', backD: '#2F8238', cuff: '#2F8A3A', cuffB: '#25702F', g0: '#A9EE92', g1: '#74D466', g2: '#3A9A43', stripe: 'rgba(40,120,50,0.35)', out: 'rgba(30,90,40,0.6)', motif: 'dino' },
     fire: { name: 'Fire Chief', light: '#FF6656', dark: '#C92A20', backL: '#EE5444', backD: '#A9221A', cuff: '#FFD23F', cuffB: '#E0B12C', g0: '#FF8C7A', g1: '#F2493A', g2: '#B52218', stripe: 'rgba(130,20,10,0.25)', out: 'rgba(110,20,10,0.6)', motif: 'fire' },
-    space: { name: 'Space Ranger', light: '#5D7BEA', dark: '#2E43B0', backL: '#5068D6', backD: '#25388F', cuff: '#E8ECF8', cuffB: '#C6CCE0', g0: '#8AA2FF', g1: '#4F6BE0', g2: '#22339A', stripe: 'rgba(20,30,90,0.3)', out: 'rgba(15,25,80,0.6)', motif: 'space' }
+    space: { name: 'Space Ranger', light: '#5D7BEA', dark: '#2E43B0', backL: '#5068D6', backD: '#25388F', cuff: '#E8ECF8', cuffB: '#C6CCE0', g0: '#8AA2FF', g1: '#4F6BE0', g2: '#22339A', stripe: 'rgba(20,30,90,0.3)', out: 'rgba(15,25,80,0.6)', motif: 'space' },
+    // Web Swing suit: only worn while swinging (it is not in the shop). Red top with blue sides, blue legs, red boots and gloves.
+    spider: { name: 'Web Suit', light: '#F0392F', dark: '#A81D18', backL: '#D93027', backD: '#8E1813', legL: '#3D6BE6', legD: '#1F3FA8', legBL: '#3159C9', legBD: '#183285', cuff: '#C8241C', cuffB: '#A81D18', g0: '#FF6B5E', g1: '#EE3329', g2: '#A51B16', side: '#2C55D6', stripe: 'rgba(25,10,20,0.55)', out: 'rgba(70,8,8,0.7)', glove: '#E8322A', motif: 'spider' }
   };
 
   function capsule(ctx, x1, y1, x2, y2, w, fill) {
@@ -1026,8 +1028,19 @@ var JAM = (function () {
     ctx.closePath(); ctx.fill();
   }
 
-  function sock(ctx, fx, fy, back) {
+  function sock(ctx, fx, fy, back, C) {
     ctx.save(); ctx.translate(fx + 2, fy - 1);
+    if (C && C.motif === 'spider') {
+      ctx.beginPath();
+      ctx.moveTo(-8, -7); ctx.bezierCurveTo(-11, -6, -11, 5, -6, 5.5);
+      ctx.lineTo(9, 5.5); ctx.bezierCurveTo(14, 5.5, 14, -2, 10, -3.5);
+      ctx.bezierCurveTo(6, -5, 3, -6.5, 1, -8); ctx.closePath();
+      var bg = ctx.createLinearGradient(0, -8, 0, 6);
+      bg.addColorStop(0, back ? '#D93027' : '#FF4A3D'); bg.addColorStop(1, back ? '#8E1813' : '#B01F19');
+      ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = C.out; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.restore();
+      return;
+    }
     function shape() {
       ctx.beginPath();
       ctx.moveTo(-8, -6); ctx.bezierCurveTo(-11, -6, -11, 5, -6, 5.5);
@@ -1048,7 +1061,7 @@ var JAM = (function () {
   }
 
   function leg(ctx, C, hx, hy, fx, fy, back) {
-    var light = back ? C.backL : C.light, dark = back ? C.backD : C.dark;
+    var light = back ? (C.legBL || C.backL) : (C.legL || C.light), dark = back ? (C.legBD || C.backD) : (C.legD || C.dark);
     capsule(ctx, hx, hy, fx, fy - 4, 16, C.out);
     ctx.strokeStyle = limbGrad(ctx, hx, hy, fx, fy, 16, light, dark);
     ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy - 4); ctx.stroke();
@@ -1062,7 +1075,16 @@ var JAM = (function () {
     ctx.fillStyle = back ? C.cuffB : C.cuff;
     roundRect(ctx, -8.5, -5, 17, 6, 3); ctx.fill();
     ctx.restore();
-    sock(ctx, fx, fy, back);
+    if (C.motif === 'spider') {
+      // web lines down the legs
+      ctx.save(); ctx.strokeStyle = 'rgba(10,20,60,0.45)'; ctx.lineWidth = 1.1;
+      for (var wi = 0.3; wi < 0.85; wi += 0.25) {
+        var wx = hx + (fx - hx) * wi, wy = hy + (fy - hy) * wi;
+        ctx.beginPath(); ctx.moveTo(wx - Math.sin(ang) * 7, wy + Math.cos(ang) * 7); ctx.lineTo(wx + Math.sin(ang) * 7, wy - Math.cos(ang) * 7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    sock(ctx, fx, fy, back, C);
   }
 
   function arm(ctx, C, sx, sy, hx, hy, back) {
@@ -1085,14 +1107,21 @@ var JAM = (function () {
     } else if (C.motif === 'space') {
       var sx2 = sx + (hx - sx) * 0.5, sy2 = sy + (hy - sy) * 0.5;
       star(ctx, sx2, sy2, 3, '#FFE066');
+    } else if (C.motif === 'spider') {
+      ctx.strokeStyle = C.stripe; ctx.lineWidth = 1.1;
+      for (var wj = 0.2; wj < 0.95; wj += 0.19) {
+        var qx = sx + (hx - sx) * wj, qy = sy + (hy - sy) * wj;
+        ctx.beginPath(); ctx.moveTo(qx - Math.sin(ang) * 6, qy + Math.cos(ang) * 6); ctx.quadraticCurveTo(qx + Math.cos(ang) * 2, qy + Math.sin(ang) * 2, qx + Math.sin(ang) * 6, qy - Math.cos(ang) * 6); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
     }
     ctx.restore();
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
     ctx.fillStyle = back ? C.cuffB : C.cuff;
     roundRect(ctx, -4, -7, 5, 14, 2.5); ctx.fill();
     var hg = ctx.createRadialGradient(3, -2, 1, 5, 0, 8);
-    hg.addColorStop(0, SKIN_L); hg.addColorStop(1, SKIN_D);
-    ctx.fillStyle = hg; ctx.strokeStyle = 'rgba(150,80,50,0.8)'; ctx.lineWidth = 1.6;
+    hg.addColorStop(0, C.glove ? '#FF7A6E' : SKIN_L); hg.addColorStop(1, C.glove ? '#B01F19' : SKIN_D);
+    ctx.fillStyle = hg; ctx.strokeStyle = C.glove ? C.out : 'rgba(150,80,50,0.8)'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(6, 0, 7, 6.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(5, -6, 2.6, 2.2, -0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
@@ -1157,6 +1186,36 @@ var JAM = (function () {
       ctx.fillStyle = '#FF9A52'; ctx.beginPath(); ctx.arc(2, -42, 5, 0, 6.3); ctx.fill();
       ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(2, -42, 9, 2.4, -0.3, 0, 6.3); ctx.stroke();
       ctx.fillStyle = '#E8ECF8'; ctx.fillRect(-30, -27, 60, 4);
+    } else if (C.motif === 'spider') {
+      // blue side panels
+      ctx.fillStyle = C.side;
+      ctx.beginPath(); ctx.moveTo(-30, -58); ctx.quadraticCurveTo(-17, -46, -19, -20); ctx.lineTo(-30, -20); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(30, -58); ctx.quadraticCurveTo(17, -46, 19, -20); ctx.lineTo(30, -20); ctx.closePath(); ctx.fill();
+      // web: spokes from the middle of the chest, then sagging rings
+      ctx.strokeStyle = C.stripe; ctx.lineWidth = 1.1;
+      var wcx = 0, wcy = -50;
+      for (var sp = 0; sp < 10; sp++) { var sa = sp * Math.PI / 5; ctx.beginPath(); ctx.moveTo(wcx, wcy); ctx.lineTo(wcx + Math.cos(sa) * 40, wcy + Math.sin(sa) * 40); ctx.stroke(); }
+      [9, 17, 26].forEach(function (rad) {
+        ctx.beginPath();
+        for (var k = 0; k <= 10; k++) {
+          var a0 = k * Math.PI / 5, a1 = (k + 1) * Math.PI / 5, am = (a0 + a1) / 2;
+          if (k === 0) ctx.moveTo(wcx + Math.cos(a0) * rad, wcy + Math.sin(a0) * rad);
+          if (k < 10) ctx.quadraticCurveTo(wcx + Math.cos(am) * rad * 0.8, wcy + Math.sin(am) * rad * 0.8, wcx + Math.cos(a1) * rad, wcy + Math.sin(a1) * rad);
+        }
+        ctx.stroke();
+      });
+      // a little round cartoon spider
+      ctx.fillStyle = '#1A1420'; ctx.strokeStyle = '#1A1420'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      [-1, 1].forEach(function (sd) {
+        [[-4, 8, -7], [-1, 10, -2], [1, 10, 3], [3, 8, 8]].forEach(function (lg) {
+          ctx.beginPath(); ctx.moveTo(0, -48 + lg[0] * 0.4); ctx.quadraticCurveTo(sd * lg[1], -50 + lg[0], sd * (lg[1] + 2), -47 + lg[2]); ctx.stroke();
+        });
+      });
+      ctx.beginPath(); ctx.ellipse(0, -51, 3, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -45.5, 4, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-1.2, -51.6, 0.9, 0, 6.3); ctx.arc(1.2, -51.6, 0.9, 0, 6.3); ctx.fill();
+      // belt
+      ctx.fillStyle = C.side; ctx.fillRect(-30, -27, 60, 4);
     }
     var hl = ctx.createRadialGradient(-9, -50, 2, -6, -46, 22);
     hl.addColorStop(0, 'rgba(255,255,230,0.45)'); hl.addColorStop(1, 'rgba(255,255,230,0)');
@@ -1214,8 +1273,10 @@ var JAM = (function () {
     var lift = p.lift || 0;
     var ss = Math.max(0.45, 1 - lift / 220);
     var shadowW = p.ride ? 82 : 30;
-    ctx.fillStyle = 'rgba(30,40,20,' + (0.28 * ss) + ')';
-    ctx.beginPath(); ctx.ellipse(p.ride ? 4 : 0, 2, shadowW * ss, 6 * ss, 0, 0, Math.PI * 2); ctx.fill();
+    if (!p.noShadow) {
+      ctx.fillStyle = 'rgba(30,40,20,' + (0.28 * ss) + ')';
+      ctx.beginPath(); ctx.ellipse(p.ride ? 4 : 0, 2, shadowW * ss, 6 * ss, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.translate(0, -lift);
     if (p.face === -1) ctx.scale(-1, 1);
     ctx.scale(1 + squash * 0.55, 1 - squash);
@@ -1271,6 +1332,12 @@ var JAM = (function () {
       hA = { x: -27 - s * 3, y: -42 - Math.max(0, -s) * 16 };
       hB = { x: 27 - s * 3, y: -42 - Math.max(0, s) * 16 };
     }
+    if (p.swing) {
+      // hanging from the web: back hand up holding the line, front arm reaching forward, legs swinging
+      var kk = p.swing.k || 0;
+      fA = { x: -14 - kk * 10, y: -6 + Math.abs(kk) * 4 }; fB = { x: 4 - kk * 8, y: -14 + Math.abs(kk) * 3 };
+      hB = { x: 50, y: -124 }; hA = p.shoot ? { x: 44, y: -66 } : { x: 46, y: -86 - kk * 6 };
+    }
     if (p.shoot) { hA = { x: 40, y: -66 }; }
     drawHead(ctx, head, air ? (vy < 0 ? -0.06 : 0.05) : s * 0.035, 'back');
     if (C.motif === 'dino') dinoTail(ctx, C, t);
@@ -1285,7 +1352,8 @@ var JAM = (function () {
     ctx.restore();
   }
 
-  return { draw: draw, height: 175, OUTFITS: OUTFITS };
+  // where the web hand sits in the swing pose, relative to the feet
+  return { draw: draw, height: 175, OUTFITS: OUTFITS, HAND: { x: 55, y: -128 } };
 })();
 
 </script>
@@ -1361,6 +1429,8 @@ var SFX = (function () {
     milestone: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.14, i * 0.07); }); },
     tick: function () { tone('square', 1250, null, 0.045, 0.05); },
     pop: function () { tone('sine', 1300, 260, 0.16, 0.2); noise(0.1, 0.16, 6000, 1200); },
+    web: function () { noise(0.07, 0.14, 7000, 2500); tone('sine', 2200, 700, 0.1, 0.1); },
+    suit: function () { [523, 784, 659, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f * 1.02, 0.14, 0.14, i * 0.06); }); noise(0.12, 0.12, 6000, 2000, 0.3); },
     shield: function () { [659, 988, 1319].forEach(function (f, i) { tone('sine', f, f * 1.02, 0.2, 0.13, i * 0.05); }); },
     rush: function () { [523, 659, 784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, null, 0.12, 0.13, i * 0.045); }); },
     mission: function () { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.15, i * 0.08); }); }
@@ -3533,6 +3603,10 @@ var OBSART = (function () {
   var lastRunScore = 0, overBest = false;
   var goT = 99, streak = 0, lastClose = -9, nextMilestone = 1000, lastTickSec = 0;
   var rushT = 0, RUSH_TIME = 5;
+  // Web Swing: grab the spider orb and Jameson swings on webs for SWING_TIME seconds. Nothing can stop him while he swings.
+  var SWING_TIME = 8, SWING_FIRST = 15, SWING_GAP_MIN = 30, SWING_GAP_MAX = 45;
+  var SW_L = 150, SW_TH = 0.78, SW_PERIOD = 0.95, SW_AY = 6, SW_IN = 0.35;
+  var swingT = 0, sw = null, webIn = SWING_FIRST;
   var run = { closes: 0, maxStreak: 0, bonusVisits: 0, shieldSaves: 0 };
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var speed, dist, bonus, dinos, trucks, blasts, spawnIn, goodIn, powerIn, power, shake, t, dustIn;
@@ -3554,7 +3628,8 @@ var OBSART = (function () {
     keys.left = false; keys.right = false;
     rings = []; speedLines = []; confetti = []; crash = null; impact = null; flash = 0; freeze = 0; shakeMag = 1;
     goT = 99; streak = 0; lastClose = -9; todName = 'day';
-    rushT = 0; run = { closes: 0, maxStreak: 0, bonusVisits: 0, shieldSaves: 0 }; rexT = 0; magnetT = 0; nextMilestone = 1000; lastTickSec = 0;
+    swingT = 0; sw = null; webIn = SWING_FIRST;
+    rushT = 0; run = { closes: 0, maxStreak: 0, bonusVisits: 0, shieldSaves: 0, swings: 0 }; rexT = 0; magnetT = 0; nextMilestone = 1000; lastTickSec = 0;
     setPower(0);
     setBonusUI(false);
   }
@@ -3604,6 +3679,10 @@ var OBSART = (function () {
 
   function jump() {
     if (state !== 'play') return;
+    if (sw) {
+      if (P.spinT <= 0) { P.spinT = 0.001; SFX.play('double'); sparkle(P.x, P.y - 90, 8, ['#FFFFFF', '#FF6B5E', '#5B86FF']); }
+      return;
+    }
     if (P.jumps < 2) {
       if (P.jumps === 1) { P.spinT = 0.001; puff(P.x, P.y, 5, 24); SFX.play('double'); P.trailT = 0.5; ring(P.x, P.y - 6, 'rgba(255,255,255,0.9)', 46); }
       else { puff(P.x, GROUND, 6, 30); SFX.play('jump'); }
@@ -3972,7 +4051,7 @@ var OBSART = (function () {
   var runsHere = 0;
   try { runsHere = +(localStorage.getItem('jameson-runs') || 0); } catch (e) {}
   function hint(key, text) {
-    if (hintShown[key] || runsHere > 4) return;
+    if (hintShown[key] || runsHere > 4 || sw) return;
     hintShown[key] = true;
     banner(text, '#FFE066', 2.2);
   }
@@ -4074,7 +4153,7 @@ var OBSART = (function () {
 
   function spawnGoodie(kind) {
     kind = kind || (Math.random() < 0.5 ? 'dino' : 'truck');
-    var y = GROUND - 70 - Math.random() * 140;
+    var y = kind === 'web' ? GROUND - 92 : GROUND - 70 - Math.random() * 140;
     goodies.push({ x: W + 40, y: y, kind: kind, bob: Math.random() * 6 });
   }
 
@@ -4104,6 +4183,66 @@ var OBSART = (function () {
     if (!quiet) popups.push({ x: o.x + o.w / 2, y: GROUND - o.h - 20, text: 'BOOM! +' + pts, life: 0.9, big: true });
     ring(o.x + o.w / 2, GROUND - o.h / 2, '#FFE066', 70 + o.h * 0.6); kick(0.28, 1.15); buzz(25); freeze = Math.max(freeze, 0.035);
     SFX.play('boom');
+  }
+
+  function startSwing() {
+    if (sw) { swingT = SWING_TIME; return; }
+    swingT = SWING_TIME; run.swings++;
+    sw = { tau: 0, k: 0, inT: 0, fromY: P.y, ropeT: -0.15, pose: null };
+    P.vy = 0; P.onGround = false; P.slowT = 0; P.slipT = 0; P.spinT = 0.001;
+    SFX.play('suit'); setTimeout(function () { if (sw) SFX.play('web'); }, 260); buzz([20, 30, 40]);
+    popups.push({ x: P.x + 250, y: P.y - 150, text: 'WEB SWING!', life: 1.3, big: true, col: '#FF5A4E' });
+    ring(P.x, P.y - 85, '#FF5A4E', 150); ring(P.x, P.y - 85, '#5B86FF', 110);
+    sparkle(P.x, P.y - 85, 16, ['#FFFFFF', '#FF5A4E', '#5B86FF']);
+    flash = Math.max(flash, 0.25);
+    swingPose(0);
+  }
+  // Where everything is this frame: the hand hangs from the web anchor on a pendulum,
+  // the body hangs from the hand. Jameson keeps his spot on screen; the anchor drifts past above.
+  function swingPose(dt) {
+    var ph = Math.PI * sw.tau / SW_PERIOD;
+    var phi = SW_TH * Math.cos(ph);
+    var hx0 = P.x + JAM.HAND.x;
+    var ax = hx0 + SW_L * Math.sin(phi), ay = SW_AY;
+    var hy = ay + SW_L * Math.cos(phi);
+    var rot = phi * 0.8;
+    // ease in from wherever he was when he grabbed the orb
+    var e = Math.min(1, sw.inT / SW_IN); e = e * e * (3 - 2 * e);
+    var standHy = sw.fromY + JAM.HAND.y;
+    hy = standHy + (hy - standHy) * e; rot *= e;
+    // the body turns smoothly when he lets go of one web and grabs the next
+    if (sw.rotS === undefined) sw.rotS = rot; else sw.rotS += (rot - sw.rotS) * Math.min(1, (dt || 0) * 13);
+    rot = sw.rotS;
+    var hx = hx0;
+    var c = Math.cos(rot), s = Math.sin(rot);
+    var fx = hx + (-JAM.HAND.x) * c - (-JAM.HAND.y) * s, fy = hy + (-JAM.HAND.x) * s + (-JAM.HAND.y) * c;
+    var ropeK = Math.max(0, Math.min(1, sw.ropeT / 0.12));
+    sw.k = -Math.sin(ph);
+    sw.pose = { hx: hx, hy: hy, ax: ax, ay: ay, rot: rot, fx: fx, fy: fy, rope: ropeK };
+    P.y = fy;
+  }
+  function endSwing(quiet) {
+    if (!sw) return;
+    sw = null; swingT = 0;
+    if (quiet) return;
+    P.vy = -430; P.onGround = false; P.jumps = 1; P.spinT = 0.001; P.trailT = 0.5;
+    grace = Math.max(grace, 1.4);
+    popups.push({ x: P.x + 60, y: P.y - 180, text: 'Nice swing!', life: 1.1, col: '#FF8A7A' });
+    sparkle(P.x, P.y - 85, 10, ['#FFFFFF', '#FF5A4E', '#5B86FF']); SFX.play('double');
+    webIn = SWING_GAP_MIN + Math.random() * (SWING_GAP_MAX - SWING_GAP_MIN);
+  }
+  function updateSwing(dt) {
+    sw.ropeT += dt;
+    if (sw.inT < SW_IN) sw.inT += dt;
+    else {
+      sw.tau += dt;
+      if (sw.tau >= SW_PERIOD) {
+        if (swingT <= 0) { swingPose(dt); endSwing(false); return; }
+        sw.tau -= SW_PERIOD; sw.ropeT = 0; SFX.play('web');
+      }
+    }
+    swingT = Math.max(0, swingT - dt);
+    swingPose(dt);
   }
 
   function update(dt) {
@@ -4176,12 +4315,16 @@ var OBSART = (function () {
     if (!REDUCED && Math.random() < windRate * dt * 26) speedLines.push({ x: W + 20, y: 24 + Math.random() * (GROUND - 70), len: 70 + Math.random() * 150, v: vel * (1.9 + Math.random() * 0.8), a: 0.18 + Math.random() * 0.22 });
 
     // player physics
+    if (sw) updateSwing(dt);
+    else {
     P.vy += 2250 * dt;
     P.y += P.vy * dt;
-    if (P.y >= GROUND) {
+    }
+    if (!sw && P.y >= GROUND) {
       if (!P.onGround) { P.squash = 0.2; puff(P.x, GROUND, 7, 34); SFX.play('land'); }
       P.y = GROUND; P.vy = 0; P.jumps = 0; P.onGround = true; P.spinT = 0; P.spin = 0;
     }
+    if (sw && !REDUCED && Math.random() < 0.5) sparks.push({ x: P.x - 20 + (Math.random() - 0.5) * 30, y: P.y - 40 - Math.random() * 90, vx: -vel * 0.5 - Math.random() * 60, vy: (Math.random() - 0.5) * 40, life: 0.4, max: 0.4, c: Math.random() < 0.5 ? '#FFFFFF' : '#FFB3AC', star: true, rot: Math.random() * 6, sz: 2.5 + Math.random() * 2.5 });
     if (P.onGround) {
       if (P.slowT > 0 && Math.random() < 0.4) sparks.push({ x: P.x - 6, y: GROUND - 6, vx: -60 - Math.random() * 60, vy: -60 - Math.random() * 80, life: 0.35, max: 0.35, c: zoneKey === 'beach' ? '#BFF0FF' : zoneKey === 'volcano' ? '#3B2440' : '#7A4E26' });
       if (P.slipT > 0 && Math.random() < 0.6) sparks.push({ x: P.x - 4, y: GROUND - 4, vx: -140 - Math.random() * 80, vy: -30 - Math.random() * 60, life: 0.3, max: 0.3, c: Math.random() < 0.5 ? '#FFFFFF' : '#BFF0FF' });
@@ -4201,7 +4344,11 @@ var OBSART = (function () {
 
     if (portal) nextAt = Math.max(nextAt, t + leadTime() + 1.2);
     else if (t + leadTime() >= nextAt) spawnPattern();
-    goodIn -= vel * dt;
+    goodIn -= vel * dt * (sw ? 1.8 : 1);
+    if (!sw && !riding() && !portal && portalIn <= 0 && !goodies.some(function (gg) { return gg.kind === 'web'; })) {
+      webIn -= dt;
+      if (webIn <= 0) { spawnGoodie('web'); webIn = SWING_GAP_MIN + Math.random() * (SWING_GAP_MAX - SWING_GAP_MIN); }
+    }
     if (goodIn <= 0) {
       var roll = Math.random();
       spawnGoodie(roll < 0.05 && !P.shield && t > 8 ? 'shield' : roll > 0.965 && rushT <= 0 && t > 15 ? 'rush' : null);
@@ -4258,6 +4405,15 @@ var OBSART = (function () {
           }
         }
       }
+      if (sw) {
+        if (o.type === 'ptero' && Math.abs(o.x + 35 - P.x) < 75 && Math.abs(o.y - (P.y - 85)) < 105) {
+          bonus += 5; ring(o.x + 35, o.y, '#FFFFFF', 90); sparkle(o.x + 35, o.y, 14, ['#FFFFFF', '#E8ECF2', '#FF8A7A']);
+          debris.push({ x: o.x + 35, y: o.y, vx: 60, vy: -120, r: 0, vr: 6, s: 22, c: ['#F4F6FA', '#C9CFDA'], life: 1.2 });
+          popups.push({ x: o.x + 35, y: o.y - 30, text: 'WEBBED! +5', life: 0.9, big: true, col: '#FFFFFF' }); SFX.play('pop'); buzz(20);
+          obstacles.splice(j, 1);
+        }
+        continue;
+      }
       if (rushT > 0) {
         // rainbow rush: smash straight through
         var smash = o.type === 'ptero' ? (px2 > o.x + 5 && px1 < o.x + 65 && P.y - 170 < o.y + 18) : o.type !== 'mud' && px2 > o.x && px1 < o.x + o.w && P.y > GROUND - o.h - 6;
@@ -4312,13 +4468,20 @@ var OBSART = (function () {
     for (var k = goodies.length - 1; k >= 0; k--) {
       var g = goodies[k];
       g.x -= vel * dt;
-      if ((g.kind === 'dino' || g.kind === 'truck') && magnetT > 0) {
+      if ((g.kind === 'dino' || g.kind === 'truck') && sw) {
+        var wdx = P.x - g.x, wdy = (P.y - 85) - g.y;
+        if (wdx > -220 && wdx < 80 && Math.abs(wdy) < 260) { var wpull = Math.min(1, dt * 5); g.x += wdx * wpull; g.y += wdy * wpull; }
+      } else if ((g.kind === 'dino' || g.kind === 'truck') && magnetT > 0) {
         var mdx = P.x - g.x, mdy = (P.y - 85) - g.y;
         if (mdx > -240 && mdx < 60 && Math.abs(mdy) < 220) { var pull = Math.min(1, dt * 6); g.x += mdx * pull; g.y += mdy * pull; }
       }
       if (g.x < -60) { if (g.kind === 'dino' || g.kind === 'truck') streak = 0; goodies.splice(k, 1); continue; }
       var gy = g.y + Math.sin(t * 4 + g.bob) * 6;
-      if (Math.abs(g.x - P.x) < 40 && Math.abs(gy - (P.y - 85)) < 85) {
+      if (Math.abs(g.x - P.x) < (sw ? 60 : 40) && Math.abs(gy - (P.y - 85)) < (sw ? 115 : 85)) {
+        if (g.kind === 'web') {
+          if (riding()) continue;
+          goodies.splice(k, 1); startSwing(); continue;
+        }
         if (g.kind === 'shield') {
           P.shield = true; SFX.play('shield'); buzz(20);
           popups.push({ x: g.x, y: gy, text: 'SHIELD!', life: 1.1, big: true, col: '#9EF0FF' });
@@ -4396,6 +4559,7 @@ var OBSART = (function () {
   function usePowerup(item) {
     if (state !== 'play' || mode !== 'run' || warp || !current) return;
     if (chargesOf(item) <= 0 || activeLeft(item) > 0) return;
+    if (item === 'rex' && sw) return;
     var w = wal(current); w.charges[item] -= 1; changed(current);
     if (useOps) enqueue({ type: 'use', id: current, item: item }); else pushWallet(current);
     var hy = P.y - 120;
@@ -4467,6 +4631,7 @@ var OBSART = (function () {
     return { time: BONUS_TIME, plats: plats, bolts: [], stars: [], got: 0, sent: 0, starIn: 1.2, boltIn: 0 };
   }
   function enterBonus() {
+    endSwing(true);
     mode = 'bonus'; run.bonusVisits++;
     savedPower = power; setPower(0);
     obstacles = []; goodies = []; shots = []; portal = null; portalIn = 0;
@@ -4849,6 +5014,54 @@ var OBSART = (function () {
     ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.3); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#0B2A5B'; ctx.stroke();
     drawStar(x, y, 15 + Math.sin(t * 8) * 1.5, '#FFD23F', -t);
   }
+  // the spider orb: a red and blue ball with a little cartoon spider and a web
+  function drawWebOrb(x, y) {
+    var pr = 1 + Math.sin(t * 7) * 0.08;
+    glow(x, y, 64 * pr, 'rgba(255,90,78,0.75)');
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.25, 1.25);
+    var g = ctx.createRadialGradient(-7, -8, 2, 0, 0, 24);
+    g.addColorStop(0, '#FF9A8F'); g.addColorStop(0.5, '#EE3329'); g.addColorStop(1, '#A51B16');
+    ctx.fillStyle = g; ctx.strokeStyle = '#0B2A5B'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 23, 0, 6.3); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 23, 0, 6.3); ctx.clip();
+    ctx.fillStyle = '#2C55D6'; ctx.fillRect(-24, 9, 48, 16);
+    ctx.strokeStyle = 'rgba(20,8,16,0.5)'; ctx.lineWidth = 1.2;
+    for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); ctx.stroke(); }
+    [8, 15, 22].forEach(function (r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.stroke(); });
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, 23, 0, 6.3); ctx.strokeStyle = '#0B2A5B'; ctx.lineWidth = 3; ctx.stroke();
+    // cartoon spider
+    ctx.strokeStyle = '#1A1420'; ctx.fillStyle = '#1A1420'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    var wig = Math.sin(t * 10) * 1.5;
+    [-1, 1].forEach(function (sd) {
+      [[-5, 9, -9], [-2, 12, -3], [1, 12, 3], [4, 9, 9]].forEach(function (lg) {
+        ctx.beginPath(); ctx.moveTo(0, -1 + lg[0] * 0.4); ctx.quadraticCurveTo(sd * lg[1], -4 + lg[0] + wig * sd, sd * (lg[1] + 3), lg[2] + 1); ctx.stroke();
+      });
+    });
+    ctx.beginPath(); ctx.arc(0, -4, 4, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 3.5, 5.5, 6.5, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-1.6, -4.8, 1.3, 0, 6.3); ctx.arc(1.6, -4.8, 1.3, 0, 6.3); ctx.fill();
+    // a dangling thread so it reads as "web"
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y - 29); ctx.lineTo(x, y - 70); ctx.stroke();
+  }
+  function drawWebLine(pz) {
+    var rx = pz.hx + (pz.ax - pz.hx) * pz.rope, ry = pz.hy + (pz.ay - pz.hy) * pz.rope;
+    if (pz.rope <= 0) return;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(11,42,91,0.35)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(pz.hx, pz.hy); ctx.lineTo(rx, ry); ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(pz.hx, pz.hy); ctx.lineTo(rx, ry); ctx.stroke();
+    if (pz.rope >= 1) {
+      // web splat where it sticks
+      ctx.translate(pz.ax, pz.ay); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2;
+      for (var i = 0; i < 7; i++) { var a = i * Math.PI * 2 / 7 + 0.3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(0, 0, 7, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.3); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawShot(s) {
     glow(s.x, s.y, 30, 'rgba(120,220,255,0.8)');
     var g = ctx.createRadialGradient(s.x - 3, s.y - 3, 1, s.x, s.y, 13);
@@ -4899,6 +5112,7 @@ var OBSART = (function () {
       if (g.kind === 'power') { drawPower(g.x, gy); continue; }
       if (g.kind === 'shield') { drawShieldOrb(g.x, gy); continue; }
       if (g.kind === 'rush') { drawRushOrb(g.x, gy); continue; }
+      if (g.kind === 'web') { drawWebOrb(g.x, gy); continue; }
       var wob = 1 + Math.sin(t * 5 + g.bob) * 0.035;
       ctx.save(); ctx.translate(g.x, gy); ctx.scale(wob, 2 - wob); ctx.translate(-g.x, -gy);
       if (g.kind === 'dino') drawDino(g.x, gy); else drawTruck(g.x, gy);
@@ -4967,6 +5181,18 @@ var OBSART = (function () {
     }
     if (blink) ctx.globalAlpha = 0.45;
     var moving = mode === 'bonus' ? (keys.left !== keys.right) : true;
+    if (sw && sw.pose && mode === 'run') {
+      var pz = sw.pose, shk = Math.max(0.35, 1 - (GROUND - P.y) / 300);
+      ctx.fillStyle = 'rgba(30,40,20,' + (0.25 * shk) + ')';
+      ctx.beginPath(); ctx.ellipse(P.x, GROUND + 2, 30 * shk, 6 * shk, 0, 0, 6.3); ctx.fill();
+      drawWebLine(pz);
+      ctx.save(); ctx.translate(pz.hx, pz.hy); ctx.rotate(pz.rot);
+      JAM.draw(ctx, heroImg(), -JAM.HAND.x, -JAM.HAND.y, {
+        phase: P.phase, air: true, vy: -1, lift: 0, squash: 0, spin: P.spin, lean: 0, shoot: P.shootT > 0, power: power > 0, t: t,
+        outfit: 'spider', swing: { k: sw.k }, noShadow: true
+      });
+      ctx.restore();
+    } else
     JAM.draw(ctx, heroImg(), P.x, baseY, {
       phase: P.phase, air: !P.onGround, vy: P.vy, lift: baseY - P.y,
       squash: P.squash, spin: P.spin, lean: P.slipT > 0 && P.onGround && state === 'play' ? -0.12 + Math.sin(t * 18) * 0.05 : 0, shoot: P.shootT > 0, power: power > 0, t: t,
@@ -4974,8 +5200,8 @@ var OBSART = (function () {
     });
     ctx.globalAlpha = 1;
     if (P.shield && state === 'play') {
-      var sr = riding() ? 118 : 86, sw = 1 + Math.sin(t * 5) * 0.03, scx = P.x + (riding() ? 18 : 0), scy = P.y - (riding() ? 100 : 80);
-      ctx.save(); ctx.translate(scx, scy); ctx.scale(sw, 2 - sw);
+      var sr = riding() ? 118 : 86, bw = 1 + Math.sin(t * 5) * 0.03, scx = P.x + (riding() ? 18 : 0), scy = P.y - (riding() ? 100 : 80);
+      ctx.save(); ctx.translate(scx, scy); ctx.scale(bw, 2 - bw);
       var shg = ctx.createRadialGradient(-sr * 0.3, -sr * 0.35, sr * 0.1, 0, 0, sr);
       shg.addColorStop(0, 'rgba(255,255,255,0.25)'); shg.addColorStop(0.7, 'rgba(160,235,255,0.12)'); shg.addColorStop(1, 'rgba(120,220,255,0.35)');
       ctx.fillStyle = shg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, 6.3); ctx.fill();
@@ -5120,6 +5346,14 @@ var OBSART = (function () {
       rr(mx + 10, my + 8, 22, 16, 8); ctx.fillStyle = '#FFE066'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0B2A5B'; ctx.stroke();
       ctx.fillStyle = '#0B2A5B'; ctx.fillText(String(need), mx + 21, my + 17);
     }
+    if (sw) {
+      var wx2 = mx + 52;
+      miniMeter(wx2, my, Math.max(0, swingT / SWING_TIME), '#FF5A4E', swingT < 2);
+      ctx.save(); ctx.translate(wx2, my); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      for (var wq = 0; wq < 6; wq++) { var wa = wq * Math.PI / 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(wa) * 10, Math.sin(wa) * 10); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, 6.3); ctx.stroke();
+      ctx.restore();
+    }
     if (riding()) {
       var sx2 = mx + 52, ready = rexCool <= 0;
       miniMeter(sx2, my, ready ? 1 : 1 - rexCool / REX_COOL, ready ? '#8FF29A' : '#9AA8BE', ready);
@@ -5232,7 +5466,7 @@ var OBSART = (function () {
   requestAnimationFrame(frame);
 
   // test hook for screenshots only
-  window.__jd = { start: start, jump: jump, blast: blast, power: function () { setPower(POWER_TIME); }, pause: pauseGame, goodie: spawnGoodie, warp: startWarp, setKey: function (k, v) { keys[k] = v; }, addBolts: function (n) { wal(current).bolts += n; changed(current); if (useOps) enqueue({ type: 'earn', id: current, n: n }); }, queue: function () { return queue; }, B: function () { return B; }, mode: function () { return mode; }, shop: openShop, grabs: function (n) { pickupsRun += n; if (pickupsRun >= nextPortal && !portal) portalIn = 0.1; }, step: function (dt) { update(dt); }, st: function () { return { state: state, vel: vel, speed: speed, dist: dist, mode: mode, zi: zoneIdx, grace: grace }; }, setGrace: function (g) { grace = g; }, spawn: spawnObstacle, pattern: function (n) { spawnPattern(n); }, setDist: function (d) { dist = d; }, zone: function () { return zoneKey; }, obs: function () { return obstacles; }, P: function () { return P; }, use: function (it) { usePowerup(it); }, timers: function () { return { rex: rexT, magnet: magnetT, power: power }; }, shieldOn: function () { P.shield = true; }, rush: function () { rushT = RUSH_TIME; }, runStats: function () { return run; } };
+  window.__jd = { start: start, jump: jump, blast: blast, power: function () { setPower(POWER_TIME); }, pause: pauseGame, goodie: spawnGoodie, warp: startWarp, setKey: function (k, v) { keys[k] = v; }, addBolts: function (n) { wal(current).bolts += n; changed(current); if (useOps) enqueue({ type: 'earn', id: current, n: n }); }, queue: function () { return queue; }, B: function () { return B; }, mode: function () { return mode; }, shop: openShop, grabs: function (n) { pickupsRun += n; if (pickupsRun >= nextPortal && !portal) portalIn = 0.1; }, step: function (dt) { update(dt); }, st: function () { return { state: state, vel: vel, speed: speed, dist: dist, mode: mode, zi: zoneIdx, grace: grace }; }, setGrace: function (g) { grace = g; }, spawn: spawnObstacle, pattern: function (n) { spawnPattern(n); }, setDist: function (d) { dist = d; }, zone: function () { return zoneKey; }, obs: function () { return obstacles; }, P: function () { return P; }, use: function (it) { usePowerup(it); }, timers: function () { return { rex: rexT, magnet: magnetT, power: power }; }, shieldOn: function () { P.shield = true; }, rush: function () { rushT = RUSH_TIME; }, runStats: function () { return run; }, web: function () { spawnGoodie('web'); }, swing: function () { startSwing(); }, swingState: function () { return { on: !!sw, left: swingT, webIn: webIn, pose: sw && sw.pose }; } };
 })();
 </script>
 
