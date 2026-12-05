@@ -742,7 +742,7 @@ var JAM = (function () {
     ctx.translate(x, y);
     var lift = p.lift || 0;
     var ss = Math.max(0.45, 1 - lift / 220);
-    var shadowW = p.ride ? 82 : 30;
+    var shadowW = p.ride || p.sleigh ? 82 : 30;
     if (!p.noShadow) {
       ctx.fillStyle = 'rgba(30,40,20,' + (0.28 * ss) + ')';
       ctx.beginPath(); ctx.ellipse(p.ride ? 4 : 0, 2, shadowW * ss, 6 * ss, 0, 0, Math.PI * 2); ctx.fill();
@@ -762,9 +762,9 @@ var JAM = (function () {
       ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, cy, rad, 0, Math.PI * 2); ctx.fill();
     }
 
-    if (p.ride) {
+    if (p.ride || p.sleigh) {
       ctx.scale(0.8, 0.8);
-      var seat = REXART.draw(ctx, phase, air, t, p.roar);
+      var seat = p.sleigh ? SLEIGHART.back(ctx, t) : REXART.draw(ctx, phase, air, t, p.roar);
       // Jameson sits in the saddle
       ctx.save();
       ctx.translate(seat.x, seat.y);
@@ -781,6 +781,7 @@ var JAM = (function () {
       if (p.shoot) arm(ctx, C, -19, -63, 44, -66, false);
       else arm(ctx, C, -19, -63, cheer ? -54 : -30, cheer ? -94 : -36, false);
       ctx.restore();
+      if (p.sleigh) SLEIGHART.front(ctx, t);
       ctx.restore();
       return;
     }
@@ -912,6 +913,8 @@ var SFX = (function () {
     suit: function () { [523, 784, 659, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f * 1.02, 0.14, 0.14, i * 0.06); }); noise(0.12, 0.12, 6000, 2000, 0.3); },
     shield: function () { [659, 988, 1319].forEach(function (f, i) { tone('sine', f, f * 1.02, 0.2, 0.13, i * 0.05); }); },
     rush: function () { [523, 659, 784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, null, 0.12, 0.13, i * 0.045); }); },
+    jingle: function () { [0, 0.07, 0.14, 0.24].forEach(function (d, i) { noise(0.08, 0.1, 12000, 6000, d); tone('sine', 2637 + i * 120, null, 0.08, 0.05, d); }); },
+    sleigh: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, null, 0.14, 0.14, i * 0.07); }); [0.1, 0.2, 0.3, 0.4, 0.5].forEach(function (d) { noise(0.07, 0.1, 12000, 6000, d); }); },
     mission: function () { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.15, i * 0.08); }); }
   };
   // ---- background music: a little chiptune band per world, scheduled ahead on the audio clock ----
@@ -920,6 +923,7 @@ var SFX = (function () {
     jungle:  { root: 60, bpm: 126, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], lead: 'triangle', swing: 0.0,  rh: [1,0,1,0, 1,1,0,1, 1,0,1,0, 1,0,1,1], bassRh: [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0] },
     volcano: { root: 57, bpm: 138, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], lead: 'square',   swing: 0.0,  rh: [1,0,1,1, 0,1,0,1, 1,0,1,1, 0,1,1,0], bassRh: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1] },
     frosty:  { root: 67, bpm: 120, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], lead: 'triangle', swing: 0.08, bells: true, rh: [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,1,0,0], bassRh: [1,0,0,0, 1,0,1,0, 1,0,0,0, 1,0,1,0] },
+    christmas: { root: 64, bpm: 132, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], lead: 'triangle', swing: 0.1, bells: true, rh: [1,0,1,0, 1,0,1,0, 1,0,1,1, 1,0,0,0], bassRh: [1,0,0,0, 1,0,1,0, 1,0,0,0, 1,0,1,0] },
     beach:   { root: 65, bpm: 112, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]], lead: 'sine',     swing: 0.16, rh: [1,0,0,1, 0,0,1,0, 1,0,1,0, 0,1,0,0], bassRh: [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0] },
     bonus:   { root: 72, bpm: 148, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], lead: 'triangle', swing: 0.0,  rh: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1], bassRh: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0] }
   };
@@ -1773,7 +1777,7 @@ var SPACEART = (function () {
   var COLS = [['#FFF6B0', '#FFD23F', '#C98A00'], ['#FFE0F4', '#FF8AD8', '#C2479E'], ['#DDF6FF', '#7FD8FF', '#2F8FC9'], ['#E9FFD9', '#9BEA7A', '#3F9F3A']];
   // a mini star to collect; gold ones are big and spin
   function miniStar(ctx, x, y, gold, col, t) {
-    var r = gold ? 17 : 11, c = gold ? ['#FFFBE0', '#FFC21A', '#B86A00'] : COLS[col % COLS.length];
+    var r = gold ? 18 : 13, c = gold ? ['#FFFBE0', '#FFC21A', '#B86A00'] : COLS[col % COLS.length];
     ctx.save(); ctx.translate(x, y);
     var gl = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.6);
     gl.addColorStop(0, gold ? 'rgba(255,230,120,0.75)' : 'rgba(255,255,255,0.45)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -3040,4 +3044,4 @@ var SHOP = { items: [
     { id: 'power', kind: 'upgrade', use: true, name: 'Super Power', desc: '14 seconds of Dino Power, whenever you want', price: 40 },
     { id: 'magnet', kind: 'upgrade', use: true, name: 'Dino Magnet', desc: 'Pulls dinos and trucks to you for 30 seconds', price: 40 },
     { id: 'rex', kind: 'ride', use: true, name: 'Rex the T-Rex', desc: 'Ride Rex for 30 seconds. He stomps a block every 6 seconds', price: 100 }
-  ], rules: { POWER_TIME: 9, PORTAL_EVERY: 20, REX_COOL: 6, BONUS_TIME: 30 }, zoneNames: { jungle: 'JUNGLE RUN', volcano: 'VOLCANO VALLEY', beach: 'SUNNY BEACH', frosty: 'FROSTY PEAKS' } };
+  ], rules: { POWER_TIME: 9, PORTAL_EVERY: 20, REX_COOL: 6, BONUS_TIME: 30 }, zoneNames: { jungle: 'JUNGLE RUN', volcano: 'VOLCANO VALLEY', beach: 'SUNNY BEACH', frosty: 'FROSTY PEAKS', christmas: 'CHRISTMAS VILLAGE' } };
