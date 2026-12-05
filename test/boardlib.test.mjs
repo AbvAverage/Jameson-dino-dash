@@ -95,3 +95,20 @@ console.log('action tests passed');
   assert.equal(r.error, 'backpack_full');
   console.log('charge tests passed');
 }
+
+// ---- revive: 500 bolts, paid on the server
+{
+  const { REVIVE_PRICE } = await import('../lib/boardlib.mjs');
+  assert.equal(REVIVE_PRICE, 500);
+  let rb = emptyBoard();
+  let rr = applyOp(rb, { id: 'jameson', type: 'earn', n: 300, opId: 'rv-1' }); rb = rr.board;
+  rr = applyOp(rb, { id: 'jameson', type: 'revive', opId: 'rv-2' });
+  assert.equal(rr.error, 'not_enough_bolts', 'no revive without 500 bolts');
+  rr = applyOp(rb, { id: 'jameson', type: 'earn', n: 250, opId: 'rv-3' }); rb = rr.board;
+  rr = applyOp(rb, { id: 'jameson', type: 'revive', opId: 'rv-4' }); rb = rr.board;
+  assert.equal(rr.error, null);
+  assert.equal(rb.players.jameson.bolts, 50);
+  rr = applyOp(rb, { id: 'jameson', type: 'revive', opId: 'rv-4' }); rb = rr.board;
+  assert.equal(rb.players.jameson.bolts, 50, 'a retried revive is not charged twice');
+  console.log('revive tests passed');
+}
