@@ -193,9 +193,10 @@ canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-actio
 }
 .power .bar { width: clamp(60px, 16vmin, 110px); height: 12px; border-radius: 6px; background: rgba(255,255,255,0.2); overflow: hidden; }
 .power .fill { height: 100%; width: 100%; background: var(--zap); border-radius: 6px; }
-.power.low .fill { background: #FF8A7A; animation: lowBlink .32s steps(2, jump-none) infinite; }
-@keyframes lowBlink { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .power.low .fill { animation: none; } }
+.power.low .fill { background: #FF8A7A; animation: expiryPulse .8s ease-in-out infinite; }
+@keyframes expiryPulse { 50% { filter: brightness(1.35); } }
+body:has(#pausePanel:not([hidden])) .power.low .fill,
+body:has(#pausePanel:not([hidden])) .dbtn.expiring { animation-play-state: paused; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pill.bolts { display: inline-flex; align-items: center; gap: 4px; }
 .ico { width: 18px; height: 18px; flex: none; }
@@ -254,6 +255,8 @@ button.shopbtn:focus-visible { outline: 3px solid var(--orange); outline-offset:
 .dbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--navy); }
 .dbtn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .dbtn.active { background: conic-gradient(rgba(11,42,91,0.6) calc(var(--p) * 1turn), rgba(255,255,255,0) 0), radial-gradient(circle at 38% 32%, #FFFFFF 0%, #B6F0A4 55%, #3BB54A 100%); box-shadow: 0 5px 0 var(--navy), 0 0 18px rgba(120,255,140,0.9); }
+.dbtn.expiring { outline: 3px solid #fff; outline-offset: 2px; animation: expiryPulse .8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .power.low .fill, .dbtn.expiring { animation: none; } }
 .dbtn.active .dcount { background: #3BB54A; }
 .dbtn[disabled]:not(.active) { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .dbtn:active { transform: none; } }
@@ -414,6 +417,7 @@ button.go {
 .revnote { margin: 4px 0 8px; font-weight: 700; color: var(--navy); }
 #reviveBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #reviveBtn .ico { width: 26px; height: 26px; }
+#reviveBtn .revbolt { filter: drop-shadow(0 0 5px #FFD23F); }
 .card.start .col-main { gap: 7px; }
 .namebox { font-family: var(--body); font-weight: 700; font-size: 20px; color: var(--navy); text-align: center; width: min(280px, 100%); padding: 8px 14px; border: 3px solid var(--navy); border-radius: 14px; background: #fff; box-shadow: inset 0 2px 0 rgba(11, 42, 91, 0.12); }
 .namebox::placeholder { color: #7A8AA6; font-weight: 500; }
@@ -627,8 +631,8 @@ button.go, button.shopbtn { transition: transform .12s ease-out, box-shadow .12s
   <div class="panel" id="revivePanel" hidden>
     <div class="card">
       <h2 id="reviveTitle">Bonk! Keep going?</h2>
-      <p class="revnote">Revive one time this run for <b>500 bolts</b>. You have <b id="reviveHave">0</b>.</p>
-      <button class="go" id="reviveBtn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#FFD23F" stroke="#7A3E00" stroke-width="1.6" stroke-linejoin="round"></path></svg> Revive for 500</button>
+      <p class="revnote">You can revive once per run.</p>
+      <button class="go" id="reviveBtn" type="button" aria-label="Revive for 500 bolts">Revive for 500 <svg class="ico revbolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#FFD23F" stroke="#7A3E00" stroke-width="1.6" stroke-linejoin="round"></path></svg></button>
       <div class="row2"><button class="link" id="noReviveBtn" type="button">No thanks</button></div>
     </div>
   </div>
@@ -1559,7 +1563,7 @@ var SFX = (function () {
     streak: function (n) { var b = 660 * Math.pow(1.06, Math.min(n || 3, 14)); tone('triangle', b, b * 1.5, 0.12, 0.15); tone('sine', b * 2, null, 0.1, 0.07, 0.06); },
     close: function () { noise(0.22, 0.14, 3200, 500); tone('sine', 900, 1500, 0.12, 0.08, 0.04); },
     milestone: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.14, i * 0.07); }); },
-    tick: function () { tone('square', 1250, null, 0.045, 0.05); },
+    expiry: function () { tone('sine', 784, null, 0.16, 0.13); tone('sine', 587, null, 0.21, 0.13, 0.14); },
     pop: function () { tone('sine', 1300, 260, 0.16, 0.2); noise(0.1, 0.16, 6000, 1200); },
     web: function () { noise(0.07, 0.14, 7000, 2500); tone('sine', 2200, 700, 0.1, 0.1); },
     suit: function () { [523, 784, 659, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f * 1.02, 0.14, 0.14, i * 0.06); }); noise(0.12, 0.12, 6000, 2000, 0.3); },
@@ -4401,7 +4405,7 @@ var OBSART = (function () {
   // effects: pop rings, confetti, wind streaks, the crash moment, white flash, freeze-frame
   var rings = [], confetti = [], speedLines = [], crash = null, impact = null, flash = 0, freeze = 0, shakeMag = 1;
   var lastRunScore = 0, overBest = false;
-  var goT = 99, streak = 0, lastClose = -9, nextMilestone = 1000, lastTickSec = 0;
+  var goT = 99, streak = 0, lastClose = -9, nextMilestone = 1000;
   var rushT = 0, RUSH_TIME = 5;
   // Web Swing: grab the spider orb and Jameson swings on webs for SWING_TIME seconds. Nothing can stop him while he swings.
   var SWING_TIME = 8, SWING_FIRST = 15, SWING_GAP_MIN = 30, SWING_GAP_MAX = 45;
@@ -4434,9 +4438,16 @@ var OBSART = (function () {
     goT = 99; streak = 0; lastClose = -9; todName = 'day';
     swingT = 0; sw = null; webIn = SWING_FIRST;
     sleighT = 0; sleighIn = SLEIGH_FIRST; sleighUp = 0;
-    rushT = 0; run = { closes: 0, maxStreak: 0, bonusVisits: 0, shieldSaves: 0, swings: 0 }; rexT = 0; magnetT = 0; nextMilestone = 1000; lastTickSec = 0;
+    rushT = 0; run = { closes: 0, maxStreak: 0, bonusVisits: 0, shieldSaves: 0, swings: 0 }; rexT = 0; magnetT = 0; nextMilestone = 1000;
     setPower(0);
     setBonusUI(false);
+  }
+
+  var EXPIRY_WARNING = 2;
+  function countDown(left, dt) {
+    var next = Math.max(0, left - dt);
+    if (left > EXPIRY_WARNING && next <= EXPIRY_WARNING) SFX.play('expiry');
+    return next;
   }
 
   function setPower(v) {
@@ -4445,9 +4456,7 @@ var OBSART = (function () {
     if (blastBtn.hidden === on) blastBtn.hidden = !on;
     if (powerBar.hidden === on) powerBar.hidden = !on;
     if (on) powerFill.style.width = Math.max(0, v / powerMax * 100) + '%';
-    var low = on && v < 2.2;
-    if (powerBar.classList.contains('low') !== low) powerBar.classList.toggle('low', low);
-    if (low) { var sec = Math.ceil(v); if (sec !== lastTickSec) { lastTickSec = sec; SFX.play('tick'); } } else lastTickSec = 0;
+    powerBar.classList.toggle('low', on && v <= EXPIRY_WARNING);
   }
 
   function score() { return Math.floor(dist / 25) + bonus; }
@@ -4625,6 +4634,7 @@ var OBSART = (function () {
   // Revive: after a crash, pay REVIVE_COST bolts once per run to keep going from where you were.
   var REVIVE_COST = 500;
   var revivePanel = document.getElementById('revivePanel');
+  var reviveBtn = document.getElementById('reviveBtn'), noReviveBtn = document.getElementById('noReviveBtn');
   function canRevive() { return mode === 'run' && !!current && !run.revived && wal(current).bolts >= REVIVE_COST; }
   function offerRevive(cause) {
     state = 'revive';
@@ -4634,9 +4644,11 @@ var OBSART = (function () {
     if (cause && !REDUCED) startCrash(cause); else showRevive();
   }
   function showRevive() {
-    document.getElementById('reviveHave').textContent = wal(current).bolts;
+    if (!canRevive()) { declineRevive(); return; }
     revivePanel.hidden = false;
-    setTimeout(function () { document.getElementById('reviveBtn').focus(); }, 50);
+    setTimeout(function () {
+      if (state === 'revive') reviveBtn.focus();
+    }, 50);
   }
   function doRevive() {
     if (state !== 'revive') return;
@@ -4664,8 +4676,8 @@ var OBSART = (function () {
     state = 'play';
     gameOver(null, true);
   }
-  document.getElementById('reviveBtn').addEventListener('click', doRevive);
-  document.getElementById('noReviveBtn').addEventListener('click', declineRevive);
+  reviveBtn.addEventListener('click', doRevive);
+  noReviveBtn.addEventListener('click', declineRevive);
 
   function gameOver(cause, afterRevive) {
     if (cause && canRevive()) { offerRevive(cause); return; }
@@ -5115,7 +5127,7 @@ var OBSART = (function () {
         sw.tau -= SW_PERIOD; sw.ropeT = 0; SFX.play('web');
       }
     }
-    swingT = Math.max(0, swingT - dt);
+    swingT = countDown(swingT, dt);
     swingPose(dt);
   }
 
@@ -5138,7 +5150,7 @@ var OBSART = (function () {
     sleighIn = SLEIGH_GAP_MIN + Math.random() * (SLEIGH_GAP_MAX - SLEIGH_GAP_MIN);
   }
   function updateSleigh(dt) {
-    sleighT = Math.max(0, sleighT - dt);
+    sleighT = countDown(sleighT, dt);
     sleighUp = Math.max(0, sleighUp - dt);
     sleighIn0 = Math.min(1, sleighIn0 + dt * 1.5);
     var target = GROUND - 105 - (sleighUp > 0 ? 75 : 0) + Math.sin(t * 2.2) * 12;
@@ -5174,18 +5186,18 @@ var OBSART = (function () {
     if (mode === 'bonus') { updateBonus(dt); return; }
     grace = Math.max(0, grace - dt);
     if (rushT > 0) {
-      rushT = Math.max(0, rushT - dt);
+      rushT = countDown(rushT, dt);
       if (!REDUCED) for (var rt = 0; rt < 3; rt++) sparks.push({ x: P.x - 18 - Math.random() * 18, y: P.y - 15 - Math.random() * 130, vx: -vel * 0.7, vy: (Math.random() - 0.5) * 30, life: 0.45, max: 0.45, c: 'hsl(' + Math.round((t * 500 + rt * 120) % 360) + ',95%,62%)', star: true, rot: Math.random() * 6, sz: 4 + Math.random() * 3 });
       if (rushT === 0) popups.push({ x: P.x + 40, y: P.y - 170, text: 'Rush over!', life: 0.8, col: '#FFFFFF' });
     }
     rexCool = Math.max(0, rexCool - dt);
     if (rexT > 0) {
-      var rxPrev = rexT; rexT = Math.max(0, rexT - dt);
+      var rxPrev = rexT; rexT = countDown(rexT, dt);
       if (rxPrev > 3 && rexT <= 3) popups.push({ x: P.x + 60, y: P.y - 230, text: 'Rex: 3 more seconds!', life: 1.2, col: '#9BE27F' });
       if (rexT === 0) { popups.push({ x: P.x + 60, y: P.y - 180, text: 'Bye, Rex!', life: 1.1, col: '#9BE27F' }); puff(P.x, GROUND, 14, 90); grace = Math.max(grace, 0.8); SFX.play('land'); }
     }
     if (magnetT > 0) {
-      magnetT = Math.max(0, magnetT - dt);
+      magnetT = countDown(magnetT, dt);
       if (magnetT === 0) popups.push({ x: P.x + 60, y: P.y - 180, text: 'Magnet off', life: 0.9, col: '#FF8A7A' });
     }
 
@@ -5244,7 +5256,7 @@ var OBSART = (function () {
     P.squash = Math.max(0, P.squash - dt * 1.1);
     P.shootT = Math.max(0, P.shootT - dt);
     P.cool = Math.max(0, P.cool - dt);
-    if (power > 0) setPower(Math.max(0, power - dt));
+    if (power > 0) setPower(countDown(power, dt));
 
     if (portal) nextAt = Math.max(nextAt, t + leadTime() + 1.2);
     else if (t + leadTime() >= nextAt) spawnPattern();
@@ -5519,7 +5531,11 @@ var OBSART = (function () {
     }
     if (show) {
       var tot = { rex: REX_TIME, magnet: MAGNET_TIME, power: SUPER_TIME };
-      USE_ITEMS.forEach(function (it) { var a = activeLeft(it); if (a > 0) dbtns[it].style.setProperty('--p', (1 - a / tot[it]).toFixed(3)); });
+      USE_ITEMS.forEach(function (it) {
+        var a = activeLeft(it), b = dbtns[it];
+        b.classList.toggle('expiring', a > 0 && a <= EXPIRY_WARNING);
+        if (a > 0) b.style.setProperty('--p', (1 - a / tot[it]).toFixed(3));
+      });
     }
   }
   function setBonusUI(on) {
@@ -5591,8 +5607,8 @@ var OBSART = (function () {
     return GROUND;
   }
   function updateBonus(dt) {
-    B.time -= dt;
-    if (B.time <= 0) { B.time = 0; startWarp('out'); return; }
+    B.time = countDown(B.time, dt);
+    if (B.time <= 0) { startWarp('out'); return; }
     var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     B.boostT = Math.max(0, B.boostT - dt);
     var up = keys.up || B.boostT > 0;
@@ -6265,7 +6281,15 @@ var OBSART = (function () {
       ctx.fillStyle = '#FFD23F'; ctx.textAlign = 'left'; ctx.fillText(String(B.n), W / 2 + 46, 43);
       // time bar
       ctx.fillStyle = 'rgba(255,255,255,0.25)'; rr(W / 2 - 80, 70, 160, 7, 3.5); ctx.fill();
-      ctx.fillStyle = secs <= 5 ? '#FF8A7A' : '#8FE2FF'; rr(W / 2 - 80, 70, 160 * (B.time / BONUS_TIME), 7, 3.5); ctx.fill();
+      var timerColor = secs <= 5 ? '#FF8A7A' : '#8FE2FF';
+      if (B.time > 0) {
+        ctx.save();
+        if (B.time <= EXPIRY_WARNING) {
+          ctx.shadowColor = timerColor; ctx.shadowBlur = 11 + expiryPulse() * 5;
+        }
+        ctx.fillStyle = timerColor; rr(W / 2 - 80, 70, 160 * (B.time / BONUS_TIME), 7, 3.5); ctx.fill();
+        ctx.restore();
+      }
       ctx.textAlign = 'center';
       return;
     }
@@ -6288,7 +6312,7 @@ var OBSART = (function () {
     }
     if (sw) {
       var wx2 = mx + 52;
-      miniMeter(wx2, my, Math.max(0, swingT / SWING_TIME), '#FF5A4E', swingT < 2);
+      miniMeter(wx2, my, Math.max(0, swingT / SWING_TIME), '#FF5A4E', swingT <= EXPIRY_WARNING);
       ctx.save(); ctx.translate(wx2, my); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
       for (var wq = 0; wq < 6; wq++) { var wa = wq * Math.PI / 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(wa) * 10, Math.sin(wa) * 10); ctx.stroke(); }
       ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, 6.3); ctx.stroke();
@@ -6296,12 +6320,12 @@ var OBSART = (function () {
     }
     if (sleighT > 0) {
       var gx3 = mx + 52;
-      miniMeter(gx3, my, Math.max(0, sleighT / SLEIGH_TIME), '#FF4D57', sleighT < 2);
+      miniMeter(gx3, my, Math.max(0, sleighT / SLEIGH_TIME), '#FF4D57', sleighT <= EXPIRY_WARNING);
       ctx.save(); ctx.translate(gx3, my); XMAS.star(ctx, 0, 0, 9, '#FFD23F'); ctx.restore();
     }
     if (riding()) {
       var sx2 = mx + 52, ready = rexCool <= 0;
-      miniMeter(sx2, my, ready ? 1 : 1 - rexCool / REX_COOL, ready ? '#8FF29A' : '#9AA8BE', ready);
+      miniMeter(sx2, my, ready ? 1 : 1 - rexCool / REX_COOL, ready ? '#8FF29A' : '#9AA8BE', rexT <= EXPIRY_WARNING, ready);
       // a big Rex footprint
       ctx.save(); ctx.translate(sx2, my + 1);
       ctx.fillStyle = ready ? '#8FF29A' : '#C7D2E6';
@@ -6312,9 +6336,16 @@ var OBSART = (function () {
       });
       ctx.restore();
     }
+    if (rushT > 0) {
+      var rx = mx + (sw || sleighT > 0 || riding() ? 104 : 52);
+      miniMeter(rx, my, rushT / RUSH_TIME, '#FFD23F', rushT <= EXPIRY_WARNING);
+      miniBolt(rx, my, 1);
+    }
   }
-  function miniMeter(x, y, prog, col, hot) {
-    if (hot) glow(x, y, 30 + Math.sin(t * 8) * 3, 'rgba(255,255,255,0.35)');
+  function expiryPulse() { return REDUCED ? 0 : Math.sin(t * 8); }
+  function miniMeter(x, y, prog, col, hot, ready) {
+    if (ready) glow(x, y, 30, 'rgba(255,255,255,0.35)');
+    if (hot) glow(x, y, 30 + expiryPulse() * 3, 'rgba(255,255,255,0.35)');
     ctx.beginPath(); ctx.arc(x, y, 19, 0, 6.3);
     ctx.fillStyle = 'rgba(11,42,91,0.72)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();

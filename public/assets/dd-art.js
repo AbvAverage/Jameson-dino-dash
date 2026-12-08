@@ -907,7 +907,7 @@ var SFX = (function () {
     streak: function (n) { var b = 660 * Math.pow(1.06, Math.min(n || 3, 14)); tone('triangle', b, b * 1.5, 0.12, 0.15); tone('sine', b * 2, null, 0.1, 0.07, 0.06); },
     close: function () { noise(0.22, 0.14, 3200, 500); tone('sine', 900, 1500, 0.12, 0.08, 0.04); },
     milestone: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone('triangle', f, null, 0.16, 0.14, i * 0.07); }); },
-    tick: function () { tone('square', 1250, null, 0.045, 0.05); },
+    expiry: function () { tone('sine', 784, null, 0.16, 0.13); tone('sine', 587, null, 0.21, 0.13, 0.14); },
     pop: function () { tone('sine', 1300, 260, 0.16, 0.2); noise(0.1, 0.16, 6000, 1200); },
     web: function () { noise(0.07, 0.14, 7000, 2500); tone('sine', 2200, 700, 0.1, 0.1); },
     suit: function () { [523, 784, 659, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f * 1.02, 0.14, 0.14, i * 0.06); }); noise(0.12, 0.12, 6000, 2000, 0.3); },
