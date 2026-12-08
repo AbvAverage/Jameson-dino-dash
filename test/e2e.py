@@ -9,9 +9,13 @@ API=(SITE.rstrip('/')+'/api/board') if SITE else U+'api/board'
 def board(): return json.load(urllib.request.urlopen(API))
 def run_until_over(pg):
     pg.click('#startBtn')
+    wait_until_over(pg)
+def wait_until_over(pg):
     for i in range(300):
         pg.wait_for_timeout(100)
-        if not pg.evaluate("document.getElementById('overPanel').hidden"): return
+        if pg.is_visible('#noReviveBtn'): pg.click('#noReviveBtn')
+        if pg.is_visible('#overPanel'): return
+    raise AssertionError('Run did not reach game over')
 ok=True
 def check(name, cond, extra=''):
     global ok; ok = ok and cond; print(('PASS ' if cond else 'FAIL ') + name, extra)
@@ -61,7 +65,7 @@ with sync_playwright() as p:
     check('Play button shows the typed name', n.inner_text('#startBtn') == 'Play as Big Dawg', n.inner_text('#startBtn'))
     n.keyboard.press('Enter'); n.wait_for_timeout(400)
     check('Enter starts the game', n.evaluate('__jd.st().state') == 'play')
-    n.wait_for_function("!document.getElementById('overPanel').hidden", timeout=30000); n.wait_for_timeout(1500)
+    wait_until_over(n); n.wait_for_timeout(1500)
     bd = board()['players'].get('big-dawg') or {}
     check('new player saved on the server under their typed name', bd.get('name') == 'Big Dawg' and bd.get('games') == 1, bd)
     n.reload(); n.wait_for_timeout(1200)
